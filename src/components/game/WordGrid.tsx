@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Puzzle } from '../../types/Puzzle';
 import { PuzzleProgress } from '../../types/Progress';
 import './WordGrid.css';
@@ -8,17 +8,11 @@ export interface WordGridProps {
     progress: PuzzleProgress | null;
     selectedWords: string[];
     setSelectedWords: React.Dispatch<React.SetStateAction<string[]>>;
-    onGuess: () => void;
     remainingWords: string[];
     animateTiles: string[];
     animationDelays: number[];
     animatePairs: [number, number][];
     guessAnimationInProgress: boolean;
-}
-
-interface SolvedCategory {
-    category: string;
-    difficulty: number;
 }
 
 const WordGrid: React.FC<WordGridProps> = ({
@@ -32,10 +26,8 @@ const WordGrid: React.FC<WordGridProps> = ({
     animatePairs,
     guessAnimationInProgress,
 }) => {
-    const [solvedCategories, setSolvedCategories] = useState<SolvedCategory[]>([]);
     const [tilePositions, setTilePositions] = useState<any[]>([]);
     const tileRefs = useRef<(HTMLButtonElement | null)[]>([] as (HTMLButtonElement | null)[]);
-    const [fontSizes, setFontSizes] = useState<number[]>([]);
     const [deviceType, setDeviceType] = useState<'mobile' | 'tablet' | 'pc' | 'unknown'>('unknown');
     const [isPortrait, setIsPortrait] = useState(true);
 
@@ -94,20 +86,13 @@ const WordGrid: React.FC<WordGridProps> = ({
             : baseSize;
     };
 
-    useEffect(() => {
-        const sizes = remainingWords.map(calculateFontSize);
-        setFontSizes(sizes);
-    }, [remainingWords, deviceType]);
-
-    useEffect(() => {
-        if (progress) {
-            const solvedCategories = progress.correctTries.map((tryItem) => ({
-                category: tryItem.category,
-                difficulty: tryItem.difficulty,
-            }));
-            setSolvedCategories(solvedCategories);
-        }
-    }, [progress]);
+    // Direkt aus dem Fortschritt abgeleitet, kein eigener State nötig.
+    const solvedCategories = progress
+        ? progress.correctTries.map((tryItem) => ({
+              category: tryItem.category,
+              difficulty: tryItem.difficulty,
+          }))
+        : [];
 
     const toggleWordSelection = (word: string) => {
         setSelectedWords((prevSelected) =>
@@ -147,6 +132,51 @@ const WordGrid: React.FC<WordGridProps> = ({
         });
     };
 
+    // Mischen-Animation (FLIP): Bleibt die Menge der Wörter gleich und ändert sich nur die
+    // Reihenfolge, gleiten die Kacheln von ihrem alten zum neuen Platz.
+    const previousWords = useRef<string[]>(remainingWords);
+    useLayoutEffect(() => {
+        const previous = previousWords.current;
+        previousWords.current = remainingWords;
+
+        const sameSet =
+            previous.length === remainingWords.length &&
+            previous.length > 0 &&
+            [...previous].sort().join('|') === [...remainingWords].sort().join('|');
+        const orderChanged = sameSet && previous.some((word, i) => word !== remainingWords[i]);
+        if (!orderChanged) return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const rects = tileRefs.current.map((tile) => (tile ? tile.getBoundingClientRect() : null));
+        const moved: HTMLButtonElement[] = [];
+
+        remainingWords.forEach((word, newIndex) => {
+            const tile = tileRefs.current[newIndex];
+            const oldRect = rects[previous.indexOf(word)];
+            const newRect = rects[newIndex];
+            if (!tile || !oldRect || !newRect) return;
+            const dx = oldRect.left - newRect.left;
+            const dy = oldRect.top - newRect.top;
+            if (dx === 0 && dy === 0) return;
+            tile.style.transition = 'none';
+            tile.style.transform = `translate(${dx}px, ${dy}px)`;
+            moved.push(tile);
+        });
+
+        if (moved.length === 0) return;
+        void moved[0].offsetHeight; // Reflow erzwingen, damit der Startzustand gilt
+        moved.forEach((tile) => {
+            tile.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+            tile.style.transform = '';
+        });
+        const timer = window.setTimeout(() => {
+            moved.forEach((tile) => {
+                tile.style.transition = '';
+            });
+        }, 480);
+        return () => window.clearTimeout(timer);
+    }, [remainingWords]);
+
     useEffect(() => {
         if (animatePairs.length > 0) {
             animateWordSwap();
@@ -167,7 +197,7 @@ const WordGrid: React.FC<WordGridProps> = ({
             {solvedCategories.map(({ category, difficulty }) => {
                 const categoryData = puzzle.categories.find((cat) => cat.name === category);
 
-                const categoryWords = categoryData ? categoryData.words.sort().join(', ') : '';
+                const categoryWords = categoryData ? [...categoryData.words].sort().join(', ') : '';
 
                 return (
                     <div key={category} className={`solved-category difficulty-${difficulty}`}>
@@ -189,8 +219,9 @@ const WordGrid: React.FC<WordGridProps> = ({
                         }`}
                         style={{ 
                             animationDelay: `${delay}s`,
-                            fontSize: `${fontSizes[index]}px`
+                            fontSize: `${calculateFontSize(word)}px`
                         }}
+                        aria-pressed={selectedWords.includes(word)}
                         ref={(el: HTMLButtonElement | null) => { tileRefs.current[index] = el; }}
                         onClick={() => !guessAnimationInProgress && toggleWordSelection(word)} 
                         disabled={guessAnimationInProgress} 

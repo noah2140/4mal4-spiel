@@ -3,49 +3,20 @@
     flex-direction: column;
     margin-bottom: 2.5vh;
     padding-bottom: 2.5vh;
-    border-bottom: thin solid;
+    border-bottom: 1px solid var(--color-divider);
 }
 
 .description-category:last-child {
     border-bottom: none;
-} 
+}
 
 .description-category h3 {
     font-weight: bold;
-    font-size: 3vh;
+    font-size: var(--about-h3-size);
     padding-bottom: 2vh;
 }
 
 .description-category p {
     line-height: 2;
-}
-
-@media (max-width: 1024px) and (orientation: portrait) {
-    .description-category h3 {
-        font-size: 2.5vh;
-    }
-    
-    .description-category p {
-        font-size: 2.2vh;
-    }
-}
-
-@media (max-width: 850px) and (orientation: landscape) {
-    .description-category h3 {
-        font-size: 4vh;
-    }
-    
-    .description-category p {
-        font-size: 3vh;
-    }
-}
-
-@media (max-width: 650px) and (orientation: portrait) {
-    .description-category h3 {
-        font-size: 2.4vh;
-    }
-    
-    .description-category p {
-        font-size: 2vh;
-    }
+    font-size: var(--about-p-size);
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import { loadOptions } from '../../services/OptionsService';
+import { useOptions } from '../../context/OptionsContext';
+import { OPTION_TRY_STRENGTH } from '../../services/OptionsService';
 import './Tries.css';
 
 interface TriesProps {
@@ -8,22 +9,8 @@ interface TriesProps {
 }
 
 const Tries: React.FC<TriesProps> = ({ falseTries, categories }) => {
-
-    const [options, setOptions] = React.useState<{ name: string; isOn: boolean }[]>([]);
-
-    const showTryStrength = options.find((option) => option.name === "Stärke der Versuche anzeigen")?.isOn;
-
-    React.useEffect(() => {
-        const updateOptions = () => {
-            setOptions(loadOptions());
-        };
-    
-        window.addEventListener('optionsUpdated', updateOptions);
-    
-        return () => {
-            window.removeEventListener('optionsUpdated', updateOptions);
-        };
-    }, []);
+    const { isOn } = useOptions();
+    const showTryStrength = isOn(OPTION_TRY_STRENGTH);
 
     const getCommonWordsCount = (guess: string[], categoryWords: string[]): number => {
         const commonWords = guess.filter(word => categoryWords.includes(word));
@@ -41,10 +28,6 @@ const Tries: React.FC<TriesProps> = ({ falseTries, categories }) => {
             return 'not-defined';
         }
     };
-
-    React.useEffect(() => {
-        setOptions(loadOptions());
-    }, []);
 
     return (
         <div className="tries-grid">

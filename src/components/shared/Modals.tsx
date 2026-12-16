@@ -1,6 +1,5 @@
 import React from 'react';
 import PuzzleModal from './PuzzleModal';
-import ReportModal from './ReportModal';
 import AboutModal from './AboutModal';
 import StatisticsModal from './StatisticsModal';
 import OptionsModal from './OptionsModal';
@@ -8,7 +7,6 @@ import { Puzzle } from '../../types/Puzzle';
 
 interface ModalsProps {
     showModal: boolean;
-    showReportModal: boolean;
     showAboutModal: boolean;
     showStatisticsModal: boolean;
     showOptionsModal: boolean;
@@ -16,14 +14,13 @@ interface ModalsProps {
     progress: Record<string, any>;
     currentPuzzle: Puzzle | null;
     statistics: any;
-    toggleModal: (modalName: "report" | "about" | "statistics" | "options") => void;
-    handleSelectPuzzle: (date: string, resetSelectedWords: () => void) => void;
+    toggleModal: (modalName: "about" | "statistics" | "options") => void;
+    handleSelectPuzzle: (date: string) => void;
     setShowModal: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const Modals: React.FC<ModalsProps> = ({
     showModal,
-    showReportModal,
     showAboutModal,
     showStatisticsModal,
     showOptionsModal,
@@ -42,12 +39,10 @@ const Modals: React.FC<ModalsProps> = ({
                     puzzles={puzzles}
                     progress={progress}
                     selectedPuzzle={currentPuzzle?.date || null}
-                    onSelect={(date) => handleSelectPuzzle(date, () => {})}
+                    onSelect={handleSelectPuzzle}
                     onClose={() => setShowModal(false)}
                 />
             )}
-
-            {showReportModal && <ReportModal onClose={() => toggleModal('report')} />}
 
             {showAboutModal && <AboutModal onClose={() => toggleModal('about')} />}
 

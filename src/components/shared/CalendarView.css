@@ -1,0 +1,118 @@
+/* Die globale *-Regel setzt width:100% und margin-bottom, hier gezielt zurücksetzen. */
+.calendar * {
+    margin: 0;
+}
+
+.cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5vh;
+}
+
+.cal-nav-button {
+    width: 2.4em;
+    height: 2.4em;
+    flex: none;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 1.2em;
+    cursor: pointer;
+    transition: background-color var(--ease);
+}
+
+.cal-nav-button:hover:not(:disabled) {
+    background-color: var(--color-puzzle-hover);
+}
+
+.cal-nav-button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.cal-title {
+    font-weight: bold;
+    width: auto;
+}
+
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.cal-weekday {
+    text-align: center;
+    font-size: 0.75em;
+    opacity: 0.7;
+    padding-bottom: 2px;
+}
+
+.cal-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 0.95em;
+    font-family: inherit;
+    color: var(--color-puzzle-text);
+    background-color: var(--color-puzzle-bg);
+}
+
+button.cal-day {
+    cursor: pointer;
+    transition: filter var(--ease), transform 0.1s ease;
+}
+
+button.cal-day:hover {
+    filter: brightness(0.92);
+}
+
+button.cal-day:active {
+    transform: scale(0.95);
+}
+
+.cal-none {
+    background: transparent;
+    opacity: 0.3;
+}
+
+.cal-solved { background-color: var(--color-difficulty-2); color: #000; }
+.cal-failed { background-color: var(--color-try-very-close); color: #000; }
+.cal-started { background-color: var(--color-difficulty-1); color: #000; }
+.cal-new { background-color: var(--color-puzzle-bg); }
+
+.cal-selected {
+    font-weight: bold;
+    outline: 2px solid var(--color-puzzle-border-selected);
+    outline-offset: 1px;
+}
+
+.cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 14px;
+    list-style: none;
+    margin-top: 2vh;
+    font-size: 0.75em;
+}
+
+.cal-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+}
+
+.cal-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    flex: none;
+}

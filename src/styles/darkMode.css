@@ -1,33 +1,24 @@
-
+/* Dunkelmodus: überschreibt nur die Farb-Tokens aus tokens.css. */
 body.dark-mode {
-    background-color: #171a20;
-    color: #edf2f7;
-}
-
-body.dark-mode .top-bar {
-    background-color: #1a202c;
-}
-
-body.dark-mode .top-bar button {
-    color: white;
-}
-
-body.dark-mode .top-bar button:hover {
-    color: #aaaaaa;
-}
-
-body.dark-mode .modal-content {
-    background-color: #272e3a;
-}
-
-body.dark-mode .toggle-pill {
-    background-color: #1a202c;
-}
-
-body.dark-mode .option-name {
-    color: #edf2f7;
-}
-
-body.dark-mode .close-button {
-    color: #edf2f7;
+    --color-bg: #171a20;
+    --color-text: #edf2f7;
+    --color-surface: #272e3a;
+    --color-topbar-bg: #1a202c;
+    --color-icon: #ffffff;
+    --color-icon-hover: #aaaaaa;
+    --color-close: #edf2f7;
+    --color-toggle-bg: #1a202c;
+    --color-puzzle-bg: #1a202c;
+    --color-puzzle-hover: #2a303c;
+    --color-puzzle-text: #ffffff;
+    --color-puzzle-border: rgba(255, 255, 255, 0.25);
+    --color-puzzle-border-selected: #ffffff;
+    --color-topbar-border: #2d3748;
+    --color-divider: rgba(255, 255, 255, 0.18);
+    --color-primary-bg: #3b82f6;
+    --color-primary-hover: #2563eb;
+    --color-primary-text: #ffffff;
+    --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.5);
+    --color-puzzle-selected-bg: #080e1a;
+    --color-puzzle-selected-hover: #151a20;
 }

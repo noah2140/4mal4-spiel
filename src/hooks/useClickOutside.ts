@@ -1,19 +1,27 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+// pointerdown deckt Maus, Touch und Stift ab. Der Callback wird über eine Ref gehalten,
+// damit der Listener nicht bei jedem Render neu registriert wird.
 const useClickOutside = (ref: React.RefObject<HTMLElement | null>, onClose: () => void) => {
+    const onCloseRef = useRef(onClose);
+
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
+        onCloseRef.current = onClose;
+    });
+
+    useEffect(() => {
+        const handleClickOutside = (event: PointerEvent) => {
             if (ref.current && !ref.current.contains(event.target as Node)) {
-                onClose();
+                onCloseRef.current();
             }
         };
 
-        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('pointerdown', handleClickOutside);
 
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('pointerdown', handleClickOutside);
         };
-    }, [ref, onClose]);
+    }, [ref]);
 };
 
 export default useClickOutside;

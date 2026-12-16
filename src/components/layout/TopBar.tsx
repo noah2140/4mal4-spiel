@@ -1,10 +1,9 @@
 import React from 'react';
-import { FaQuestionCircle, FaChartBar, FaCog, FaEnvelopeOpenText, FaList } from 'react-icons/fa';
+import { FaQuestionCircle, FaChartBar, FaCog, FaList } from 'react-icons/fa';
 import './TopBar.css';
 
 interface TopBarProps {
     onShowPuzzleModal: () => void;
-    onShowReportModal: () => void;
     onShowAboutModal: () => void;
     onShowStatisticsModal: () => void;
     onShowOptionsModal: () => void;
@@ -13,7 +12,6 @@ interface TopBarProps {
 
 const TopBar: React.FC<TopBarProps> = ({
     onShowPuzzleModal,
-    onShowReportModal,
     onShowAboutModal,
     onShowStatisticsModal,
     onShowOptionsModal,
@@ -24,35 +22,33 @@ const TopBar: React.FC<TopBarProps> = ({
             <button
                 id="puzzle-list-button"
                 onClick={() => { if (!guessAnimationInProgress) onShowPuzzleModal(); }}
-                disabled={guessAnimationInProgress} 
+                disabled={guessAnimationInProgress}
+                aria-label="Puzzle-Liste"
             >
-                <FaList size={20} />
+                <FaList size={20} aria-hidden="true" />
             </button>
 
             <div id="right-modal-buttons">
                 <button 
                     onClick={() => { if (!guessAnimationInProgress) onShowStatisticsModal();}}
-                    disabled={guessAnimationInProgress} 
+                    disabled={guessAnimationInProgress}
+                    aria-label="Statistiken"
                 >
-                    <FaChartBar size={20} />
-                </button>
-                <button 
-                    onClick={() => { if (!guessAnimationInProgress) onShowReportModal();}}
-                    disabled={guessAnimationInProgress} 
-                >
-                    <FaEnvelopeOpenText size={20} />
+                    <FaChartBar size={20} aria-hidden="true" />
                 </button>
                 <button 
                     onClick={() => { if (!guessAnimationInProgress) onShowAboutModal();}}
-                    disabled={guessAnimationInProgress} 
+                    disabled={guessAnimationInProgress}
+                    aria-label="Info"
                 >
-                    <FaQuestionCircle size={20} />
+                    <FaQuestionCircle size={20} aria-hidden="true" />
                 </button>
                 <button 
                     onClick={() => { if (!guessAnimationInProgress) onShowOptionsModal();}}
-                    disabled={guessAnimationInProgress} 
+                    disabled={guessAnimationInProgress}
+                    aria-label="Einstellungen"
                 >
-                    <FaCog size={20} />
+                    <FaCog size={20} aria-hidden="true" />
                 </button>
             </div>
         </div>

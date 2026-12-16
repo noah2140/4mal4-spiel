@@ -1,33 +1,43 @@
 import { PuzzleProgress, AllPuzzleProgress } from '../types/Progress';
 
-const PROGRESS_STORAGE_KEY = 'puzzleProgress';
+const ALL_PROGRESS_KEY = 'allPuzzleProgress';
+
+export function createEmptyProgress(date: string): PuzzleProgress {
+    return {
+        date,
+        correctTries: [],
+        falseTries: [],
+        tryOrder: [],
+        state: 'Noch nicht gestartet',
+    };
+}
 
 export function fetchAllProgress(): AllPuzzleProgress {
-    const storedProgress = localStorage.getItem('allPuzzleProgress');
-    return storedProgress ? JSON.parse(storedProgress) : {};
+    try {
+        const storedProgress = localStorage.getItem(ALL_PROGRESS_KEY);
+        return storedProgress ? JSON.parse(storedProgress) : {};
+    } catch (error) {
+        console.error('Failed to load progress', error);
+        return {};
+    }
 }
 
 export function saveAllProgress(progress: AllPuzzleProgress): void {
-    localStorage.setItem('allPuzzleProgress', JSON.stringify(progress));
+    localStorage.setItem(ALL_PROGRESS_KEY, JSON.stringify(progress));
 }
 
 export function fetchProgress(date: string): PuzzleProgress | null {
-    const allProgress = fetchAllProgress();
-    return allProgress[date] || null;
+    return fetchAllProgress()[date] || null;
 }
 
 export function saveProgress(date: string, progress: PuzzleProgress): void {
     const allProgress = fetchAllProgress();
     allProgress[date] = progress;
-    saveAllProgress(allProgress); 
+    saveAllProgress(allProgress);
 }
 
-export function deleteProgress(date: string) {
-    const storedProgress = localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (storedProgress) {
-        const allProgress = JSON.parse(storedProgress) as PuzzleProgress[];
-        const updatedProgress = allProgress.filter((p) => p.date !== date);
-
-        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(updatedProgress));
-    }
+export function deleteProgress(date: string): void {
+    const allProgress = fetchAllProgress();
+    delete allProgress[date];
+    saveAllProgress(allProgress);
 }

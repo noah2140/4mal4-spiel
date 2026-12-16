@@ -1,152 +1,97 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Puzzle } from '../types/Puzzle';
 import { PuzzleProgress, AllPuzzleProgress } from '../types/Progress';
-import { fetchPuzzles, fetchPuzzleByDate } from '../services/PuzzleService';
-import { fetchProgress, saveProgress } from '../services/ProgressService';
+import {
+    clearLegacyPuzzleStorage,
+    fetchLatestPuzzleUpTo,
+    fetchPuzzleByDate,
+    fetchPuzzles,
+} from '../services/PuzzleService';
+import { fetchAllProgress } from '../services/ProgressService';
+import { getLocalDateString } from '../utils/date';
+
+const LAST_OPENED_KEY = 'lastOpenedPuzzle';
+const STORED_TODAY_KEY = 'today';
+
+// Puzzle des Tages, oder (falls es für den Tag keins gibt) das neueste davor.
+const resolvePuzzleForDay = (date: string): Puzzle | null =>
+    fetchPuzzleByDate(date) ?? fetchLatestPuzzleUpTo(date);
+
+// Am selben Tag wird das zuletzt geöffnete Puzzle wieder geladen, an einem neuen Tag das heutige.
+const pickInitialPuzzle = (today: string): Puzzle | null => {
+    const storedToday = localStorage.getItem(STORED_TODAY_KEY);
+    let candidate = today;
+
+    if (storedToday === today) {
+        const lastOpened = localStorage.getItem(LAST_OPENED_KEY);
+        if (lastOpened && lastOpened <= today) candidate = lastOpened;
+    } else {
+        localStorage.setItem(STORED_TODAY_KEY, today);
+        localStorage.setItem(LAST_OPENED_KEY, today);
+    }
+
+    return resolvePuzzleForDay(candidate);
+};
 
 const usePuzzleLoader = () => {
-    const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
-    const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle | null>(null);
-    const [progress, setProgress] = React.useState<AllPuzzleProgress>({});
+    const [today, setToday] = useState<string>(getLocalDateString);
+    const [currentPuzzle, setCurrentPuzzle] = useState<Puzzle | null>(() => pickInitialPuzzle(today));
+    const [progress, setProgress] = useState<AllPuzzleProgress>(fetchAllProgress);
     const [showModal, setShowModal] = useState(false);
 
-    const handleProgressUpdate = (updatedProgress: PuzzleProgress) => {
-        setProgress(prevProgress => ({
+    // Nur Puzzles bis einschließlich heute sind spielbar.
+    const puzzles = useMemo(
+        () => fetchPuzzles().filter((puzzle) => puzzle.date <= today),
+        [today]
+    );
+
+    useEffect(() => {
+        clearLegacyPuzzleStorage();
+    }, []);
+
+    // Seite lag über Nacht im Hintergrund: beim Zurückkommen auf das neue Tages-Puzzle wechseln.
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'visible') return;
+            const now = getLocalDateString();
+            if (now === today) return;
+            setToday(now);
+            setCurrentPuzzle(pickInitialPuzzle(now));
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [today]);
+
+    const handleSelectPuzzle = useCallback(
+        (date: string) => {
+            if (date <= today) {
+                const puzzle = fetchPuzzleByDate(date);
+                if (puzzle) {
+                    setCurrentPuzzle(puzzle);
+                    localStorage.setItem(LAST_OPENED_KEY, date);
+                }
+            }
+            setShowModal(false);
+        },
+        [today]
+    );
+
+    const handleProgressUpdate = useCallback((updatedProgress: PuzzleProgress) => {
+        setProgress((prevProgress) => ({
             ...prevProgress,
             [updatedProgress.date]: updatedProgress,
         }));
-    };
-
-    let initialized = useRef(false);
-
-    // Utility function to check if a puzzle is complete
-    const isPuzzleComplete = (puzzle: Puzzle): boolean => {
-        return puzzle.categories.every(
-            (category) =>
-                category.name.trim() !== "" && // Name must not be empty
-                category.words.length === 4 && // Must have exactly 4 words
-                category.words.every((word) => word.trim() !== "") // All words must be non-empty
-        );
-    };
-
-    useEffect(() => {
-        if (initialized.current) return;
-
-        initialized.current = true;
-        const loadedPuzzles = fetchPuzzles();
-        setPuzzles(loadedPuzzles);
-
-        const loadedProgress: AllPuzzleProgress = {};
-
-        const lastOpenedPuzzleDate = localStorage.getItem('lastOpenedPuzzle');
-        const storedToday = localStorage.getItem('today');
-
-        const today = new Date().toISOString().split('T')[0];
-
-        const puzzleDateToLoad = (storedToday === today) 
-            ? (lastOpenedPuzzleDate || today) 
-            : today;
-
-        if (storedToday !== today) {
-            localStorage.setItem('today', today);
-            localStorage.setItem('lastOpenedPuzzle', today);
-        }
-
-        const puzzle = fetchPuzzleByDate(puzzleDateToLoad);
-        if (puzzle && isPuzzleComplete(puzzle)) {
-            loadPuzzle(puzzle, false);
-        } else {
-            setCurrentPuzzle(null); // Set currentPuzzle to null if it's incomplete
-        }
-
-        loadedPuzzles.forEach(puzzle => {
-            const savedProgress = fetchProgress(puzzle.date);
-            if (savedProgress) {
-                loadedProgress[puzzle.date] = savedProgress;
-            } else {
-                loadedProgress[puzzle.date] = {
-                    date: puzzle.date,
-                    correctTries: [],
-                    falseTries: [],
-                    tryOrder: [],
-                    state: "Noch nicht gestartet"
-                };
-            }
-        });
-        setProgress(loadedProgress);
     }, []);
-
-    const handleSelectPuzzle = (date: string, resetSelectedWords?: () => void) => {
-        const puzzle = fetchPuzzleByDate(date);
-        if (puzzle && isPuzzleComplete(puzzle)) {
-            loadPuzzle(puzzle, false, resetSelectedWords);
-            localStorage.setItem('lastOpenedPuzzle', date);
-        } else {
-            setCurrentPuzzle(null); // Set currentPuzzle to null if it's incomplete
-        }
-        setShowModal(false);
-    };
-
-    const loadPuzzle = (puzzle: Puzzle, resetProgress = false, resetSelectedWords?: () => void) => {
-        setCurrentPuzzle(puzzle);
-
-        if (resetProgress) {
-            saveProgress(puzzle.date, {
-                date: puzzle.date,
-                correctTries: [],
-                falseTries: [],
-                tryOrder: [],
-                state: "Noch nicht gestartet"
-            });
-
-            setProgress(prevProgress => ({
-                ...prevProgress,
-                [puzzle.date]: {
-                    date: puzzle.date,
-                    correctTries: [],
-                    falseTries: [],
-                    tryOrder: [],
-                    state: "Noch nicht gestartet"
-                }
-            }));
-
-            return;
-        }
-
-        const loadedProgress = fetchProgress(puzzle.date);
-        if (loadedProgress) {
-            setProgress(prevProgress => ({
-                ...prevProgress,
-                [puzzle.date]: loadedProgress
-            }));
-        } else {
-            setProgress(prevProgress => ({
-                ...prevProgress,
-                [puzzle.date]: {
-                    date: puzzle.date,
-                    correctTries: [],
-                    falseTries: [],
-                    tryOrder: [],
-                    state: "Noch nicht gestartet"
-                }
-            }));
-        }
-
-        if (resetSelectedWords) {
-            resetSelectedWords();
-        }
-    };
 
     return {
         puzzles,
         currentPuzzle,
         progress,
-        loadPuzzle,
         handleSelectPuzzle,
         setShowModal,
         showModal,
-        setProgress,
-        handleProgressUpdate
+        handleProgressUpdate,
     };
 };
 

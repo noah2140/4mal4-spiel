@@ -1,5 +1,6 @@
 export interface Statistics {
     streak: number,
     nrSolved: number,
-    nrAttempted: number
+    nrAttempted: number,
+    lastSolvedDate?: string
 }

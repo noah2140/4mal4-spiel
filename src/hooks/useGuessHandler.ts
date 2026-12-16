@@ -1,130 +1,143 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Puzzle, PuzzleCategory } from '../types/Puzzle';
 import { PuzzleProgress } from '../types/Progress';
 import { saveProgress } from '../services/ProgressService';
 import { fetchStatistics, updateStatistics } from '../services/StatisticsService';
-import { Statistics } from '../types/Statistics'
+import { Statistics } from '../types/Statistics';
+import { FeedbackEvent } from '../services/FeedbackService';
+import { getLocalDateString } from '../utils/date';
+import { registerWin } from '../utils/streak';
 
 const MAX_FALSE_TRIES = 4;
+const CORRECT_GUESS_DELAY_MS = 500;
 
-const useGuessHandler = (
-    currentPuzzle: Puzzle | null,
-    progress: PuzzleProgress | null,
-    updateProgress: (updatedProgress: PuzzleProgress) => void,
-    triggerShake: () => void,
-    shouldShake: boolean,
-    setStatistics: (statistics: Statistics) => void,
-    setShowStatisticsModal: (show: boolean) => void,
-    setAnimatePairs: (pairs: [number, number][]) => void
-) => {
+interface UseGuessHandlerOptions {
+    currentPuzzle: Puzzle | null;
+    progress: PuzzleProgress | null;
+    updateProgress: (updatedProgress: PuzzleProgress) => void;
+    triggerShake: () => void;
+    shouldShake: boolean;
+    setStatistics: (statistics: Statistics) => void;
+    setAnimatePairs: (pairs: [number, number][]) => void;
+    onCorrectGuess: (pairs: [number, number][]) => void;
+    /** Rückmeldung für Vibration, Töne, Konfetti; bei 'win' mit Anzahl der Fehlversuche. */
+    onFeedback?: (event: FeedbackEvent, mistakes?: number) => void;
+}
+
+const useGuessHandler = ({
+    currentPuzzle,
+    progress,
+    updateProgress,
+    triggerShake,
+    shouldShake,
+    setStatistics,
+    setAnimatePairs,
+    onCorrectGuess,
+    onFeedback,
+}: UseGuessHandlerOptions) => {
     const [selectedWords, setSelectedWords] = useState<string[]>([]);
-    const [correctTriesCount, setCorrectTriesCount] = useState<number>(0);
-    const [falseTriesCount, setFalseTriesCount] = useState<number>(0);
+    const timeoutRef = useRef<number | null>(null);
 
-    const statistics = fetchStatistics();
+    useEffect(() => () => {
+        if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+    }, []);
 
-    const handleGuess = async (pairs: [number, number][]) => {
+    const handleGuess = (pairs: [number, number][]) => {
         if (!currentPuzzle || selectedWords.length < 4) return;
-    
+
+        // Kopie sortieren, damit der State nicht verändert wird.
+        const guess = [...selectedWords].sort();
+
         const correctCategory = currentPuzzle.categories.find((category: PuzzleCategory) =>
-            category.words.every((word: string) => selectedWords.includes(word))
+            category.words.every((word: string) => guess.includes(word))
         );
-    
-        selectedWords.sort();
-    
-        let newProgress: PuzzleProgress;
-    
-        let updatedStats = { ...statistics };
-    
+
+        let updatedStats: Statistics = { ...fetchStatistics() };
+
         if (correctCategory) {
             setAnimatePairs(pairs);
 
-            setTimeout(() => {
+            timeoutRef.current = window.setTimeout(() => {
                 const categoryIndex = currentPuzzle.categories.findIndex(
                     (cat) => cat.name === correctCategory.name
                 );
                 const difficulty = categoryIndex + 1;
-        
-                const newProgress = {
+
+                const newProgress: PuzzleProgress = {
                     date: currentPuzzle.date,
                     correctTries: [
                         ...(progress?.correctTries || []),
-                        { category: correctCategory.name, words: selectedWords, difficulty },
+                        { category: correctCategory.name, words: guess, difficulty },
                     ],
                     falseTries: progress?.falseTries || [],
                     tryOrder: [...(progress?.tryOrder || []), 1],
-                    state: "Gestartet",
+                    state: 'Gestartet',
                 };
-        
-                setCorrectTriesCount(newProgress.correctTries.length);
-        
+
                 if (newProgress.correctTries.length === 4) {
-                    newProgress.state = "Gelöst";
-                    updatedStats.streak++;
+                    newProgress.state = 'Gelöst';
+                    updatedStats = registerWin(updatedStats, getLocalDateString());
                     updatedStats.nrSolved++;
                     updatedStats.nrAttempted++;
+                    onFeedback?.('win', progress?.falseTries.length ?? 0);
+                } else {
+                    onFeedback?.('correct');
                 }
-        
+
                 setSelectedWords([]);
-        
+                onCorrectGuess(pairs);
+
                 saveProgress(currentPuzzle.date, newProgress);
                 updateProgress(newProgress);
                 updateStatistics(updatedStats);
                 setStatistics(updatedStats);
-            }, 500); 
+            }, CORRECT_GUESS_DELAY_MS);
         } else {
-            newProgress = {
+            const newProgress: PuzzleProgress = {
                 date: currentPuzzle.date,
                 correctTries: progress?.correctTries || [],
-                falseTries: [...(progress?.falseTries || []), selectedWords],
+                falseTries: [...(progress?.falseTries || []), guess],
                 tryOrder: [...(progress?.tryOrder || []), 0],
-                state: "Gestartet",
+                state: 'Gestartet',
             };
-        
-            setFalseTriesCount(newProgress.falseTries.length);
-        
-            if ((newProgress.falseTries.length ?? 0) >= MAX_FALSE_TRIES) {
-                setSelectedWords([]); 
-                const existingCorrectCategoryNames = new Set(
-                    (newProgress.correctTries || []).map((tryItem) => tryItem.category)
+
+            if (newProgress.falseTries.length >= MAX_FALSE_TRIES) {
+                setSelectedWords([]);
+                const solvedCategoryNames = new Set(
+                    newProgress.correctTries.map((tryItem) => tryItem.category)
                 );
 
-                const categoriesToAdd = currentPuzzle.categories.filter(
-                    (category) => !existingCorrectCategoryNames.has(category.name)
-                );
-            
+                const missingCategories = currentPuzzle.categories
+                    .map((category, index) => ({ category, difficulty: index + 1 }))
+                    .filter(({ category }) => !solvedCategoryNames.has(category.name));
+
                 newProgress.correctTries = [
-                    ...(newProgress.correctTries || []),
-                    ...categoriesToAdd.map((category) => {
-                        const categoryIndex = currentPuzzle.categories.findIndex(
-                            (cat) => cat.name === category.name
-                        );
-                        return {
-                            category: category.name,
-                            words: category.words,
-                            difficulty: categoryIndex + 1,
-                        };
-                    }),
+                    ...newProgress.correctTries,
+                    ...missingCategories.map(({ category, difficulty }) => ({
+                        category: category.name,
+                        words: category.words,
+                        difficulty,
+                    })),
                 ];
 
-            
-                newProgress.state = "Nicht geschafft";
+                newProgress.state = 'Nicht geschafft';
                 updatedStats.streak = 0;
                 updatedStats.nrAttempted++;
             }
-        
+
             if (shouldShake) {
                 triggerShake();
             }
+            onFeedback?.(newProgress.state === 'Nicht geschafft' ? 'lose' : 'wrong');
             saveProgress(currentPuzzle.date, newProgress);
             updateProgress(newProgress);
-        
+
             updateStatistics(updatedStats);
             setStatistics(updatedStats);
         }
     };
 
-    return { handleGuess, selectedWords, setSelectedWords, correctTriesCount, falseTriesCount, statistics };
+    return { handleGuess, selectedWords, setSelectedWords };
 };
 
 export default useGuessHandler;

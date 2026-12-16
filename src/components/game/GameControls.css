@@ -1,13 +1,11 @@
-
-
-@media (max-width: 1024px) and (orientation: portrait) {
-    
+#buttons-container {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: var(--buttons-mt);
 }
 
-@media (max-width: 850px) and (orientation: landscape) {
-    
-}
-
-@media (max-width: 650px) and (orientation: portrait) {
-    
+#results-button {
+    margin-top: var(--results-mt);
 }

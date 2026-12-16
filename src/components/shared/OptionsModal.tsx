@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
-import { loadOptions, saveOptions } from '../../services/OptionsService';
+import useModalA11y from '../../hooks/useModalA11y';
+import { useOptions } from '../../context/OptionsContext';
+import useInstallPrompt from '../../hooks/useInstallPrompt';
 import './OptionsModal.css';
 
 interface OptionsModalProps {
@@ -9,66 +11,42 @@ interface OptionsModalProps {
 
 const OptionsModal: React.FC<OptionsModalProps> = ({ onClose }) => {
     const modalRef = useRef<HTMLDivElement>(null);
+    const { options, toggleOption } = useOptions();
+    const { canInstall, showIosHint, install } = useInstallPrompt();
 
     useClickOutside(modalRef, onClose);
-
-    const [options, setOptions] = useState(loadOptions());
-
-    useEffect(() => {
-        const loadedOptions = loadOptions();
-        console.log("Loaded options:", loadedOptions);
-        setOptions(loadedOptions);
-    }, []);
-
-    useEffect(() => {
-        saveOptions(options);
-    }, [options]);
-
-    const handleToggle = (index: number) => {
-        const newOptions = [...options];
-        newOptions[index].isOn = !newOptions[index].isOn;
-        setOptions(newOptions);
-        saveOptions(newOptions);
-
-        const event = new Event('optionsUpdated');
-        window.dispatchEvent(event);
-
-        const themeMetaTag = document.querySelector('meta[name="theme-color"]');
-
-        if (newOptions[index].name === 'Dunkelmodus') {
-            if (newOptions[index].isOn) {
-                document.body.classList.add('dark-mode');
-                if (themeMetaTag) {
-                    themeMetaTag.setAttribute('content', '#151b28');
-                }
-            } else {
-                document.body.classList.remove('dark-mode');
-                if (themeMetaTag) {
-                    themeMetaTag.setAttribute('content', '#ffffff');
-                }
-            }
-        }
-    };
+    useModalA11y(modalRef, onClose);
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content" ref={modalRef}>
+            <div className="modal-content" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="options-modal-title" tabIndex={-1}>
                 <div className="modal-entry">
-                    <h2>Einstellungen</h2>
+                    <h2 id="options-modal-title">Einstellungen</h2>
 
-                    <button className="close-button" onClick={onClose}>
+                    <button className="close-button" onClick={onClose} aria-label="Schließen">
                         &times;
                     </button>
                 </div>
 
                 <ul className="options-list">
-                    {options.map((option, index) => (
-                        <li key={index} className="option-item">
+                    {options.map((option) => (
+                        <li key={option.name} className="option-item">
                             <span className="option-name">{option.name}</span>
-                            <TogglePill isOn={option.isOn} onToggle={() => handleToggle(index)} />
+                            <TogglePill isOn={option.isOn} onToggle={() => toggleOption(option.name)} label={option.name} />
                         </li>
                     ))}
                 </ul>
+
+                {canInstall && (
+                    <button className="regular-button install-button" onClick={install}>
+                        Als App installieren
+                    </button>
+                )}
+                {showIosHint && (
+                    <p className="install-hint">
+                        Als App auf dem iPhone: In Safari auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen.
+                    </p>
+                )}
             </div>
         </div>
     );
@@ -77,11 +55,25 @@ const OptionsModal: React.FC<OptionsModalProps> = ({ onClose }) => {
 interface TogglePillProps {
     isOn: boolean;
     onToggle: () => void;
+    label: string;
 }
 
-const TogglePill: React.FC<TogglePillProps> = ({ isOn, onToggle }) => {
+const TogglePill: React.FC<TogglePillProps> = ({ isOn, onToggle, label }) => {
     return (
-        <div className={`toggle-pill ${isOn ? 'on' : 'off'}`} onClick={onToggle}>
+        <div
+            className={`toggle-pill ${isOn ? 'on' : 'off'}`}
+            role="switch"
+            aria-label={label}
+            aria-checked={isOn}
+            tabIndex={0}
+            onClick={onToggle}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onToggle();
+                }
+            }}
+        >
             <div className="toggle-circle">{isOn ? 'I' : 'O'}</div>
         </div>
     );

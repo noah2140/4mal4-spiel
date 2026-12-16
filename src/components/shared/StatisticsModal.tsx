@@ -1,8 +1,11 @@
 import React, { useRef } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
+import useModalA11y from '../../hooks/useModalA11y';
 import { Statistics } from '../../types/Statistics';
 import { Puzzle } from '../../types/Puzzle';
 import { PuzzleProgress } from '../../types/Progress';
+import NextPuzzleCountdown from './NextPuzzleCountdown';
+import { getLocalDateString } from '../../utils/date';
 import './StatisticsModal.css';
 
 interface StatisticsModalProps {
@@ -17,8 +20,16 @@ const StatisticsModal: React.FC<StatisticsModalProps> = ({ onClose, statistics, 
     const modalRef = useRef<HTMLDivElement>(null);
 
     useClickOutside(modalRef, onClose);
+    useModalA11y(modalRef, onClose);
 
     const [isMobile, setIsMobile] = React.useState(false);
+    const [copied, setCopied] = React.useState(false);
+    const canShare = typeof navigator.share === 'function';
+    const copiedTimer = useRef<number | null>(null);
+
+    React.useEffect(() => () => {
+        if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+    }, []);
 
     React.useEffect(() => {
         const checkIfMobile = () => {
@@ -76,18 +87,23 @@ const StatisticsModal: React.FC<StatisticsModalProps> = ({ onClose, statistics, 
         return result;
     };
     
-    const handleShare = (statisticsText: string) => {
-        if (navigator.share) {
-            navigator
-                .share({
-                    text: statisticsText,
-                })
-                .then(() => console.log('Shared successfully'))
-                .catch((error) => console.error('Error sharing:', error));
-        } else {
-            navigator.clipboard
-                .writeText(statisticsText)
-                .catch((error) => console.error('Error copying text:', error));
+    const showCopied = () => {
+        setCopied(true);
+        if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+        copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+    };
+
+    const handleShare = async (statisticsText: string) => {
+        try {
+            if (isMobile && canShare) {
+                await navigator.share({ text: statisticsText });
+            } else {
+                await navigator.clipboard.writeText(statisticsText);
+                showCopied();
+            }
+        } catch (error) {
+            // Abbrechen des Teilen-Dialogs ist kein Fehler.
+            if ((error as Error).name !== 'AbortError') console.error('Error sharing:', error);
         }
     };
 
@@ -107,11 +123,11 @@ const StatisticsModal: React.FC<StatisticsModalProps> = ({ onClose, statistics, 
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content" ref={modalRef}>
+            <div className="modal-content" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="statistics-modal-title" tabIndex={-1}>
                 <div className="modal-entry">
-                    <h2>Statistiken</h2>
+                    <h2 id="statistics-modal-title">Statistiken</h2>
 
-                    <button className="close-button" onClick={onClose}>
+                    <button className="close-button" onClick={onClose} aria-label="Schließen">
                         &times;
                     </button>
                 </div>
@@ -120,7 +136,7 @@ const StatisticsModal: React.FC<StatisticsModalProps> = ({ onClose, statistics, 
                     <div className="stats-bar">
                         <div className="stats-item">
                             <p className="stats-header">Aktuelle Serie</p>
-                            <p className="stats-number"> {statistics.streak}</p>
+                            <p className="stats-number">{statistics.streak >= 2 ? '🔥 ' : ''}{statistics.streak}</p>
                         </div>
                         <div className="stats-item">
                             <p className="stats-header">Gelöst</p>
@@ -155,8 +171,9 @@ const StatisticsModal: React.FC<StatisticsModalProps> = ({ onClose, statistics, 
                                 );
                             })}
                             <button className="share-button regular-button" onClick={() => handleShare(generateStatisticsText())}>
-                                {isMobile ? 'Teilen' : 'Ergebnisse kopieren'}
+                                {copied ? 'Kopiert ✓' : isMobile && canShare ? 'Teilen' : 'Ergebnisse kopieren'}
                             </button>
+                            {currentPuzzle.date >= getLocalDateString() && <NextPuzzleCountdown />}
                         </div>
                     )}
                 </div>

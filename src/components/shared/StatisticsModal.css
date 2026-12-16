@@ -10,22 +10,22 @@
     flex-direction: row;
     justify-content: space-around;
     align-items: stretch;
-    gap: 20px;
+    gap: var(--stats-gap);
     padding-bottom: 2vh;
-    border-bottom: thin solid;
+    border-bottom: 1px solid var(--color-divider);
     height: 100%;
 }
 
 .stats-item {
-    width: 33%;
+    width: var(--stats-item-w);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
     text-align: center;
-    border-right: thin solid;
+    border-right: 1px solid var(--color-divider);
     font-size: 1.1em;
-    padding: 10px;
+    padding: 10px var(--stats-item-px);
 }
 
 .stats-item:last-child {
@@ -37,7 +37,7 @@
     align-items: center;
     justify-content: center;
     font-weight: bold;
-    font-size: 1.2em;
+    font-size: var(--stats-header-size);
     padding-bottom: 0.5vh;
 }
 
@@ -46,90 +46,40 @@
     align-items: center;
     justify-content: center;
     padding-top: 0.5vh;
+    font-size: var(--stats-number-size);
 }
 
 .tries-display {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center; 
+    justify-content: center;
     text-align: center;
-    font-size: 3vh;
+    font-size: var(--stats-tries-size);
 }
 
 .tries-display p {
-    font-size: 3vh;
+    font-size: var(--stats-tries-p-size);
     padding: 1vh;
 }
 
-@media (max-width: 1024px) and (orientation: portrait) {
-    
+.share-button {
+    width: var(--share-w);
+    font-size: var(--share-font);
+    aspect-ratio: var(--share-aspect);
 }
 
-@media (max-width: 850px) and (orientation: landscape) {
-    .stats-bar {
-        gap: 0px;
-    }
-
-    .stats-item {
-        width: 33%;
-        padding-right: 2.4vh;
-        padding-left: 2.4vh;
-    }
-
-    .stats-header {
-        font-size: 4vh;
-    }
-    
-    .stats-number {
-        font-size: 3.4vh;
-    }
-
-    .tries-display {
-        font-size: 3.4vh;
-    }
-
-    .tries-display p {
-        font-size: 4vh;
-    }
-
-    .share-button {
-        width: 30%;
-        font-size: 3.6vh;
-        aspect-ratio: 5 / 1;
-    }
+.share-button {
+    margin-top: 1.5vh;
 }
 
-@media (max-width: 650px) and (orientation: portrait) {
-    .stats-bar {
-        gap: 0px;
-    }
+.tries-display .next-puzzle {
+    margin-top: 1.5vh;
+    font-size: 0.8em;
+    opacity: 0.8;
+}
 
-    .stats-item {
-        width: 40%;
-        padding-right: 2.4vh;
-        padding-left: 2.4vh;
-    }
-
-    .stats-header {
-        font-size: 2vh;
-    }
-    
-    .stats-number {
-        font-size: 2vh;
-    }
-
-    .tries-display {
-        font-size: 2.4vh;
-    }
-
-    .tries-display p {
-        font-size: 2vh;
-    }
-
-    .share-button {
-        width: 60%;
-        font-size: 2vh;
-        aspect-ratio: 4 / 1;
-    }
+.next-puzzle-time {
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
 }

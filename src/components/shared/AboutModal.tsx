@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import useClickOutside from '../../hooks/useClickOutside';
+import useModalA11y from '../../hooks/useModalA11y';
 import './AboutModal.css';
 
 interface AboutModalProps {
@@ -10,14 +11,15 @@ const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
     const modalRef = useRef<HTMLDivElement>(null);
 
     useClickOutside(modalRef, onClose);
+    useModalA11y(modalRef, onClose);
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content" ref={modalRef}>
+            <div className="modal-content" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="about-modal-title" tabIndex={-1}>
                 <div className="modal-entry">
-                    <h2>Info</h2>
+                    <h2 id="about-modal-title">Info</h2>
 
-                    <button className="close-button" onClick={onClose}>
+                    <button className="close-button" onClick={onClose} aria-label="Schließen">
                         &times;
                     </button>
                 </div>
