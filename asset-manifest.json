@@ -1,13 +1,13 @@
 {
   "files": {
     "main.css": "/4mal4-spiel/static/css/main.8ff6885c.css",
-    "main.js": "/4mal4-spiel/static/js/main.4738f9a3.js",
+    "main.js": "/4mal4-spiel/static/js/main.87ed8549.js",
     "index.html": "/4mal4-spiel/index.html",
     "main.8ff6885c.css.map": "/4mal4-spiel/static/css/main.8ff6885c.css.map",
-    "main.4738f9a3.js.map": "/4mal4-spiel/static/js/main.4738f9a3.js.map"
+    "main.87ed8549.js.map": "/4mal4-spiel/static/js/main.87ed8549.js.map"
   },
   "entrypoints": [
     "static/css/main.8ff6885c.css",
-    "static/js/main.4738f9a3.js"
+    "static/js/main.87ed8549.js"
   ]
 }
